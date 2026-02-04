@@ -1,0 +1,27 @@
+{
+    "name": "internet-monitor-backend",
+    "version": "1.0.0",
+    "type": "module",
+    "description": "Sistema de Monitoramento de Internet - Backend",
+    "main": "dist/index.js",
+    "scripts": {
+        "dev": "tsx watch src/index.ts",
+        "build": "tsc",
+        "start": "node dist/index.js"
+    },
+    "dependencies": {
+        "@fastify/cors": "^8.4.0",
+        "@fastify/websocket": "^8.2.0",
+        "date-fns": "^2.30.0",
+        "dotenv": "^16.3.0",
+        "fastify": "^4.24.0",
+        "ping": "^0.4.4",
+        "sql.js": "^1.10.0"
+    },
+    "devDependencies": {
+        "@types/node": "^20.8.0",
+        "@types/ping": "^0.4.4",
+        "tsx": "^4.0.0",
+        "typescript": "^5.2.0"
+    }
+}
