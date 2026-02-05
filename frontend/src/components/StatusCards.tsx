@@ -1,4 +1,4 @@
-import { Router, Globe, Server, Wifi, TrendingUp, TrendingDown, Clock, HelpCircle } from 'lucide-react';
+import { Router, Globe, Server, HelpCircle, Activity, ShieldAlert, BarChart3, Gauge, Zap } from 'lucide-react';
 import { Measurement, StatsResponse } from '../types';
 import { cn, getLatencyColor } from '../lib/utils';
 import { useState } from 'react';
@@ -8,62 +8,39 @@ interface StatusCardsProps {
     stats: StatsResponse | null;
 }
 
-// Tooltips explicativos para cada métrica
 const targetInfo: Record<string, { icon: React.ReactNode; label: string; description: string }> = {
     gateway: {
-        icon: <Router className="w-5 h-5" />,
+        icon: <Router className="size-5" />,
         label: 'Gateway Local',
-        description: 'Seu roteador/modem. Se falhar, o problema é na sua rede local (cabo, WiFi ou roteador).'
+        description: 'Conectividade direta com seu roteador local.'
     },
     dns: {
-        icon: <Server className="w-5 h-5" />,
-        label: 'DNS Operadora',
-        description: 'Servidor DNS da sua operadora. Se falhar, pode ser problema no link da operadora.'
+        icon: <Server className="size-5" />,
+        label: 'Provedor DNS',
+        description: 'Servidor DNS da sua operadora de internet.'
     },
     google: {
-        icon: <Globe className="w-5 h-5" />,
-        label: 'Google DNS',
-        description: 'Servidor do Google (8.8.8.8). Testa se você consegue alcançar a internet global.'
+        icon: <Globe className="size-5" />,
+        label: 'Google Cloud',
+        description: 'Ponto de presença global do Google (8.8.8.8).'
     },
     cloudflare: {
-        icon: <Globe className="w-5 h-5" />,
+        icon: <Zap className="size-5 text-amber-400" />,
         label: 'Cloudflare',
-        description: 'Servidor da Cloudflare (1.1.1.1). Confirmação alternativa de conectividade global.'
+        description: 'Rede de entrega de conteúdo (1.1.1.1).'
     }
 };
 
-const statsInfo = {
-    latency: {
-        title: 'Latência Média',
-        description: 'Tempo médio de resposta nas últimas 24h. Abaixo de 50ms é excelente, acima de 100ms pode indicar lentidão.'
-    },
-    uptime: {
-        title: 'Uptime',
-        description: 'Percentual de tempo que a internet ficou online. 100% significa zero quedas no período.'
-    },
-    packetLoss: {
-        title: 'Packet Loss',
-        description: 'Perda de pacotes de dados. 0% é ideal. Acima de 5% pode causar lentidão e travamentos.'
-    }
-};
-
-// Componente de Tooltip
 function Tooltip({ children, content }: { children: React.ReactNode; content: string }) {
     const [show, setShow] = useState(false);
-
     return (
         <div className="relative inline-block">
-            <div
-                onMouseEnter={() => setShow(true)}
-                onMouseLeave={() => setShow(false)}
-                className="cursor-help"
-            >
+            <div onMouseEnter={() => setShow(true)} onMouseLeave={() => setShow(false)} className="cursor-help">
                 {children}
             </div>
             {show && (
-                <div className="absolute z-50 bottom-full left-1/2 -translate-x-1/2 mb-2 w-64 p-3 bg-slate-900 border border-slate-700 rounded-lg shadow-xl text-xs text-slate-300 animate-fadeIn">
+                <div className="absolute z-50 bottom-full left-1/2 -translate-x-1/2 mb-2 w-56 p-2 bg-slate-900/95 backdrop-blur-md border border-white/10 rounded-lg shadow-2xl text-[10px] text-slate-300 animate-in fade-in zoom-in duration-200">
                     {content}
-                    <div className="absolute top-full left-1/2 -translate-x-1/2 -mt-1 border-4 border-transparent border-t-slate-700"></div>
                 </div>
             )}
         </div>
@@ -72,152 +49,97 @@ function Tooltip({ children, content }: { children: React.ReactNode; content: st
 
 export function StatusCards({ measurements, stats }: StatusCardsProps) {
     return (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-            {/* Metric Cards */}
-            {measurements.map((m) => {
-                const info = targetInfo[m.target] || {
-                    icon: <Wifi className="w-5 h-5" />,
-                    label: m.target,
-                    description: 'Alvo de monitoramento de rede.'
-                };
+        <section className="flex flex-col gap-6">
+            {/* Primary Targets Grid */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+                {measurements.map((m) => {
+                    const info = targetInfo[m.target] || {
+                        icon: <Activity className="size-5" />,
+                        label: m.target.toUpperCase(),
+                        description: 'Alvo de monitoramento.'
+                    };
 
-                return (
-                    <div
-                        key={m.target}
-                        className={cn(
-                            "glass-card p-5 hover:scale-[1.02] transition-all duration-300 animate-fadeIn group",
-                            !m.is_alive && "border-rose-500/30"
-                        )}
-                    >
-                        <div className="flex items-center justify-between mb-4">
-                            <div className="flex items-center gap-3">
-                                <div className={cn(
-                                    "w-10 h-10 rounded-xl flex items-center justify-center",
-                                    m.is_alive ? "bg-slate-700/50 text-blue-400" : "bg-rose-900/30 text-rose-400"
-                                )}>
+                    return (
+                        <div key={m.target} className="group relative rounded-2xl bg-slate-900/40 backdrop-blur-md border border-white/10 p-5 transition-all hover:bg-slate-800/50 hover:border-white/20 hover:shadow-xl hover:shadow-black/20">
+                            <div className="absolute inset-0 rounded-2xl overflow-hidden pointer-events-none">
+                                <div className="absolute top-0 right-0 p-4 opacity-5 group-hover:opacity-20 transition-opacity">
                                     {info.icon}
-                                </div>
-                                <div>
-                                    <div className="flex items-center gap-1.5">
-                                        <h3 className="font-semibold text-white text-sm">{info.label}</h3>
-                                        <Tooltip content={info.description}>
-                                            <HelpCircle className="w-3.5 h-3.5 text-slate-500 hover:text-slate-300 transition-colors" />
-                                        </Tooltip>
-                                    </div>
-                                    <p className="text-xs font-mono text-slate-500">{m.target_ip}</p>
                                 </div>
                             </div>
 
-                            <span className={cn(
-                                "text-[10px] font-bold uppercase px-2 py-1 rounded-full",
-                                m.is_alive
-                                    ? "bg-emerald-500/10 text-emerald-400 border border-emerald-500/20"
-                                    : "bg-rose-500/10 text-rose-400 border border-rose-500/20"
-                            )}>
-                                {m.is_alive ? 'OK' : 'FALHA'}
-                            </span>
-                        </div>
+                            <div className="flex items-center justify-between mb-4">
+                                <div className="flex items-center gap-2">
+                                    <div className={cn(
+                                        "p-2 rounded-lg transition-colors",
+                                        m.is_alive ? "bg-blue-500/10 text-primary" : "bg-rose-500/10 text-rose-400"
+                                    )}>
+                                        {info.icon}
+                                    </div>
+                                    <h3 className="text-white text-sm font-bold tracking-tight">{info.label}</h3>
+                                </div>
+                                <Tooltip content={info.description}>
+                                    <HelpCircle className="size-3.5 text-slate-500 hover:text-slate-300 transition-colors" />
+                                </Tooltip>
+                            </div>
 
-                        <div className="flex items-baseline gap-1">
-                            <span className={cn("text-3xl font-bold tracking-tight", getLatencyColor(m.latency_ms))}>
-                                {m.latency_ms !== null ? Math.round(m.latency_ms) : '--'}
-                            </span>
-                            <span className="text-sm text-slate-500">ms</span>
-                        </div>
-
-                        {/* Mini status bar */}
-                        <div className="mt-3 h-1 rounded-full bg-slate-700 overflow-hidden">
-                            <div
-                                className={cn(
-                                    "h-full transition-all duration-500",
-                                    m.latency_ms && m.latency_ms < 30 ? "bg-emerald-500" :
-                                        m.latency_ms && m.latency_ms < 100 ? "bg-amber-500" :
-                                            m.latency_ms ? "bg-rose-500" : "bg-slate-600"
+                            <div className="flex items-end gap-2">
+                                <span className={cn(
+                                    "text-3xl font-bold tracking-tight",
+                                    m.is_alive ? getLatencyColor(m.latency_ms) : "text-slate-600"
+                                )}>
+                                    {m.latency_ms !== null ? Math.round(m.latency_ms) : '--'}
+                                    <span className="text-sm text-slate-500 ml-1 font-medium">ms</span>
+                                </span>
+                                {m.is_alive ? (
+                                    <div className="h-1.5 w-full bg-slate-800 rounded-full overflow-hidden mb-2 ml-4 self-center">
+                                        <div
+                                            className={cn("h-full transition-all duration-1000", getLatencyColor(m.latency_ms).replace('text-', 'bg-'))}
+                                            style={{ width: `${Math.min(100, (m.latency_ms || 0) / 2)}%` }}
+                                        />
+                                    </div>
+                                ) : (
+                                    <span className="text-rose-400 text-xs font-bold mb-2 ml-auto">FALHA</span>
                                 )}
-                                style={{ width: m.is_alive ? `${Math.min(100, (m.latency_ms || 0) / 2)}%` : '100%' }}
-                            />
+                            </div>
                         </div>
+                    );
+                })}
+            </div>
 
-                        {/* Dica de interpretação */}
-                        <p className="mt-2 text-[10px] text-slate-500 opacity-0 group-hover:opacity-100 transition-opacity">
-                            {m.latency_ms !== null && m.latency_ms < 30 && '✓ Excelente'}
-                            {m.latency_ms !== null && m.latency_ms >= 30 && m.latency_ms < 100 && '⚠ Aceitável'}
-                            {m.latency_ms !== null && m.latency_ms >= 100 && '✗ Alto'}
-                            {!m.is_alive && '✗ Sem resposta'}
-                        </p>
-                    </div>
-                );
-            })}
-
-            {/* Stats Summary Cards */}
+            {/* Summary Row */}
             {stats && (
-                <>
-                    <div className="glass-card p-5 animate-fadeIn group">
-                        <div className="flex items-center gap-2 mb-2">
-                            <TrendingUp className="w-4 h-4 text-slate-400" />
-                            <span className="text-xs text-slate-400 uppercase tracking-wider">{statsInfo.latency.title}</span>
-                            <Tooltip content={statsInfo.latency.description}>
-                                <HelpCircle className="w-3.5 h-3.5 text-slate-500 hover:text-slate-300 transition-colors cursor-help" />
-                            </Tooltip>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div className="flex items-center gap-4 rounded-xl bg-slate-900/20 backdrop-blur-sm border border-white/5 p-4 transition-colors hover:bg-slate-900/40">
+                        <div className="p-2 rounded-lg bg-blue-500/10 text-primary">
+                            <Gauge className="size-5" />
                         </div>
-                        <div className="flex items-baseline gap-1">
-                            <span className={cn("text-2xl font-bold", getLatencyColor(stats.summary.avg_latency_ms))}>
-                                {stats.summary.avg_latency_ms.toFixed(1)}
-                            </span>
-                            <span className="text-sm text-slate-500">ms</span>
+                        <div>
+                            <p className="text-slate-500 text-[10px] font-bold uppercase tracking-widest">Avg Latency (24h)</p>
+                            <p className="text-white text-lg font-bold">{stats.summary.avg_latency_ms.toFixed(1)}ms</p>
                         </div>
-                        <p className="text-xs text-slate-500 mt-1">
-                            Máx: {stats.summary.max_latency_ms}ms
-                        </p>
                     </div>
 
-                    <div className="glass-card p-5 animate-fadeIn group">
-                        <div className="flex items-center gap-2 mb-2">
-                            <Clock className="w-4 h-4 text-slate-400" />
-                            <span className="text-xs text-slate-400 uppercase tracking-wider">{statsInfo.uptime.title}</span>
-                            <Tooltip content={statsInfo.uptime.description}>
-                                <HelpCircle className="w-3.5 h-3.5 text-slate-500 hover:text-slate-300 transition-colors cursor-help" />
-                            </Tooltip>
+                    <div className="flex items-center gap-4 rounded-xl bg-slate-900/20 backdrop-blur-sm border border-white/5 p-4 transition-colors hover:bg-slate-900/40">
+                        <div className="p-2 rounded-lg bg-emerald-500/10 text-emerald-400">
+                            <BarChart3 className="size-5" />
                         </div>
-                        <div className="flex items-baseline gap-1">
-                            <span className={cn(
-                                "text-2xl font-bold",
-                                stats.summary.uptime_percent >= 99 ? "text-emerald-400" :
-                                    stats.summary.uptime_percent >= 95 ? "text-amber-400" : "text-rose-400"
-                            )}>
-                                {stats.summary.uptime_percent.toFixed(1)}
-                            </span>
-                            <span className="text-sm text-slate-500">%</span>
+                        <div>
+                            <p className="text-slate-500 text-[10px] font-bold uppercase tracking-widest">Network Uptime</p>
+                            <p className="text-white text-lg font-bold">{stats.summary.uptime_percent.toFixed(1)}%</p>
                         </div>
-                        <p className="text-xs text-slate-500 mt-1">
-                            Últimas 24 horas
-                        </p>
                     </div>
 
-                    <div className="glass-card p-5 animate-fadeIn group">
-                        <div className="flex items-center gap-2 mb-2">
-                            <TrendingDown className="w-4 h-4 text-slate-400" />
-                            <span className="text-xs text-slate-400 uppercase tracking-wider">{statsInfo.packetLoss.title}</span>
-                            <Tooltip content={statsInfo.packetLoss.description}>
-                                <HelpCircle className="w-3.5 h-3.5 text-slate-500 hover:text-slate-300 transition-colors cursor-help" />
-                            </Tooltip>
+                    <div className="flex items-center gap-4 rounded-xl bg-slate-900/20 backdrop-blur-sm border border-white/5 p-4 transition-colors hover:bg-slate-900/40">
+                        <div className="p-2 rounded-lg bg-rose-500/10 text-rose-400">
+                            <ShieldAlert className="size-5" />
                         </div>
-                        <div className="flex items-baseline gap-1">
-                            <span className={cn(
-                                "text-2xl font-bold",
-                                stats.summary.packet_loss_percent < 1 ? "text-emerald-400" :
-                                    stats.summary.packet_loss_percent < 5 ? "text-amber-400" : "text-rose-400"
-                            )}>
-                                {stats.summary.packet_loss_percent.toFixed(2)}
-                            </span>
-                            <span className="text-sm text-slate-500">%</span>
+                        <div>
+                            <p className="text-slate-500 text-[10px] font-bold uppercase tracking-widest">Packet Loss</p>
+                            <p className="text-white text-lg font-bold">{stats.summary.packet_loss_percent.toFixed(2)}%</p>
                         </div>
-                        <p className="text-xs text-slate-500 mt-1">
-                            Quedas: {stats.summary.outage_count}
-                        </p>
                     </div>
-                </>
+                </div>
             )}
-        </div>
+        </section>
     );
 }
